@@ -11,7 +11,7 @@ Todo el sonido se **genera en tu dispositivo** con la Web Audio API: no hay serv
 Al pulsar **Empezar**, Sosiego te hace 3 o 4 preguntas rápidas y genera una pista a tu medida:
 
 1. **¿Qué vas a hacer?** Trabajar/estudiar, crear, leer, relajarte, meditar o dormir. Decide el modo (Enfoque, Calma o Dormir).
-2. **¿Cómo te sientes?** Disperso, ansioso, cansado o bien. Ajusta tempo, brillo e intensidad.
+2. **¿Cómo te sientes?** Disperso, ansioso, abrumado, cansado, perezoso, aburrido, bajo de ánimo o bien. Regula cuánto estimula el sonido: tempo, brillo, densidad del pulso, melodía, tonalidad, ruido e intensidad recomendada (más estímulo si falta energía, menos si sobra).
 3. **¿Qué sonido te apetece?** Cálido (piano eléctrico y pads), cristal (campanas y marimba), naturaleza (lluvia, mar o viento), electrónico (pulso suave) o sorpréndeme.
 4. **¿Cuánta intensidad?** (solo en Enfoque) Suave, media o alta. Controla la profundidad de la modulación.
 

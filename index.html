@@ -318,6 +318,7 @@ body:not([data-theme=clasico]) .dock{margin-top:0}
         <li><b>Ruido blanco/rosa suave.</b> Un metaanálisis de 2024 (Nigg et al., <i>JAACAP</i>) encontró un beneficio pequeño en jóvenes con TDAH y un ligero empeoramiento en quienes no lo tienen. El ruido marrón es popular pero la evidencia es sobre todo anecdótica.</li>
         <li><b>Binaurales.</b> Resultados contradictorios; desactivados por defecto.</li>
         <li><b>Respiración lenta (Calma).</b> Inhalar ~4 s y exhalar ~6 s es una técnica habitual de relajación.</li>
+        <li><b>Estados de ánimo.</b> Cada estado ajusta cuánto estimula el sonido: más tempo, brillo y pulso si te falta energía (cansado, perezoso, aburrido) y menos si te sobra (ansioso, abrumado). Se basa en la idea de que la atención funciona mejor con un nivel medio de activación; no está probado para cada estado por separado.</li>
         <li><b>Variedad.</b> Cada pista se genera al momento (tonalidad, acordes, instrumentos, ritmo) y va cambiando por secciones, para que no canse. Tus 👍/👎 se guardan solo en tu dispositivo.</li>
       </ul>
     </div>
@@ -1124,6 +1125,10 @@ const IC = {
   disperso:'<circle cx="5" cy="7" r="1.5"/><circle cx="17" cy="5" r="1.5"/><circle cx="11" cy="12" r="1.5"/><circle cx="19" cy="15" r="1.5"/><circle cx="6" cy="18" r="1.5"/>',
   ansioso:'<path d="M2 12h4l2-5 3 10 3-12 3 9 2-2h3"/>',
   cansado:'<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/><path d="M5 10v4"/>',
+  abrumado:'<rect x="4" y="13" width="16" height="6" rx="1.5"/><rect x="5.5" y="8" width="13" height="5" rx="1.5"/><rect x="7" y="3.5" width="10" height="4.5" rx="1.5"/>',
+  perezoso:'<path d="M3 17v-5a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5z"/><path d="M5 17v2M19 17v2M7 12V9a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3"/>',
+  aburrido:'<circle cx="12" cy="12" r="9"/><path d="M8 15h8"/><path d="M8.5 10h2M13.5 10h2"/>',
+  triste:'<circle cx="12" cy="12" r="9"/><path d="M8 16c2-2 6-2 8 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
   bien:'<circle cx="12" cy="12" r="9"/><path d="M8 14c2 2 6 2 8 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
   calido:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v9M12 5v9M16 5v9"/>',
   cristal:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
@@ -1136,10 +1141,10 @@ const IC = {
 };
 const QUESTIONS = [
   { id:'activity', t:'¿Qué vas a hacer ahora?', o:[['trabajar','Trabajar','o estudiar'],['crear','Crear','escribir, diseñar'],['leer','Leer','sin melodía que distraiga'],['relajar','Relajarme','bajar revoluciones'],['meditar','Meditar','respiración guiada'],['dormir','Dormir','se apaga solo']] },
-  { id:'feeling',  t:'¿Cómo te sientes?', o:[['disperso','Disperso','mente en caos'],['ansioso','Ansioso','acelerado, inquieto'],['cansado','Cansado','sin energía'],['bien','Bien','tranquilo']] },
+  { id:'feeling',  t:'¿Cómo te sientes?', o:[['disperso','Disperso','mente en caos'],['ansioso','Ansioso','acelerado, inquieto'],['abrumado','Abrumado','demasiadas cosas a la vez'],['cansado','Cansado','sin energía'],['perezoso','Perezoso','sin ganas de empezar'],['aburrido','Aburrido','nada me engancha'],['triste','Bajo de ánimo','apagado, triste'],['bien','Bien','tranquilo']] },
   { id:'palette',  t:'¿Qué sonido te apetece?', o:[['calido','Cálido','piano y pads'],['cristal','Cristal','campanas y marimba'],['naturaleza','Naturaleza','lluvia, mar o viento'],['electronico','Electrónico','pulso suave'],['sorpresa','Sorpréndeme','aprende de tus 👍', true]] },
   { id:'intensity',t:'¿Cuánta intensidad?', when:p => isFocus(p.activity), o:[['suave','Suave','apenas se nota'],['media','Media','equilibrada'],['alta','Alta','más pulso y modulación']],
-    rec:p => p.feeling === 'disperso' ? 'alta' : p.feeling === 'ansioso' ? 'suave' : 'media' }
+    rec:p => ({ disperso:'alta', perezoso:'alta', ansioso:'suave', abrumado:'suave' })[p.feeling] || 'media' }
 ];
 const LABEL = {}; QUESTIONS.forEach(q => q.o.forEach(([k, l]) => LABEL[k] = l));
 const icon = k => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>';
@@ -1217,7 +1222,28 @@ function makeTrack(p, seed){
   T.noiseVol = T.nature ? 0 : mode === 'focus' ? (f === 'disperso' ? .24 : f === 'ansioso' ? .16 : .2) : mode === 'calm' ? .1 : .28;
   if (T.noise === 'pink' && mode === 'focus') T.noiseVol *= .75;   // el rosa se oye más a igual nivel
   T.music = mode === 'sleep' ? .5 : .85;
-  T.breath = mode === 'calm' ? (p.activity === 'meditar' && f !== 'ansioso' ? 'box' : '46') : null;
+  T.breath = mode === 'calm' ? (p.activity === 'meditar' && f !== 'ansioso' && f !== 'abrumado' ? 'box' : '46') : null;
+  // Estados añadidos: regulan la activación (más estímulo si falta energía, menos si sobra). Los de siempre no cambian.
+  const MOOD = {
+    perezoso:{ tempo:12, cutoff:2600, arp:'up', bass:4, thump:true, mel:1.1, noise:'pink', nv:.22, scales:['mixo','ionian','lydian'] },
+    aburrido:{ tempo:6, cutoff:2300, arp:'mid', bass:4, thump:false, mel:1.6, noise:'pink', nv:.2, scales:['dorian','lydian','mixo'] },
+    abrumado:{ tempo:-12, cutoff:1400, arp:'down', bass:8, thump:false, mel:.3, noise:'brown', nv:.2, scales:['ionian','lydian'], soft:true, nature:true },
+    triste:{ tempo:2, cutoff:2100, arp:'mid', bass:8, thump:false, mel:1.2, noise:'brown', nv:.18, scales:['ionian','lydian','mixo'], warm:true }
+  };
+  const M = MOOD[f];
+  if (M){
+    if (mode !== 'sleep') T.scale = SCALES[pick(M.scales)];
+    if (mode === 'focus'){
+      T.tempo = Math.round(T.tempo + M.tempo); T.cutoff = M.cutoff;
+      if (T.arp) T.arp = M.arp === 'up' ? (pal === 'electronico' ? 1 : 2) : M.arp === 'down' ? 4 : 2;
+      if (p.activity === 'leer' && T.arp) T.arp = 4;
+      T.bass = M.bass; T.thump = M.thump && p.activity !== 'leer' && pal !== 'cristal';
+      T.melProb *= M.mel;
+      if (!T.nature){ T.noise = M.noise; T.noiseVol = M.nv * (M.noise === 'pink' ? .75 : 1); }
+    } else if (mode === 'calm' && M.nature && !T.nature && r() < .5){ T.nature = pick(['lluvia','mar']); T.noise = 'none'; T.noiseVol = 0; }
+    if (M.soft && T.padTimbre === 'warm') T.padTimbre = 'soft';
+    if (M.warm && T.padTimbre === 'soft' && pal !== 'cristal' && pal !== 'naturaleza') T.padTimbre = 'warm';
+  }
   return T;
 }
 
@@ -1731,7 +1757,8 @@ function showGuide(){
   const why = [];
   if (T.mode === 'focus'){
     why.push('Modulación a ' + T.amRate + ' Hz al ' + Math.round(T.amDepth/.85*100) + ' %' + (p.intensity ? ' (intensidad ' + p.intensity + ')' : '') + '; empieza suave y sube en 2–3 minutos.');
-    why.push(T.arp ? 'Pulso ' + (T.arp === 1 ? 'denso' : T.arp === 2 ? 'constante' : 'tranquilo') + ' a ' + T.tempo + ' lpm' + (p.feeling === 'disperso' ? ', pensado para sujetar la atención' : p.feeling === 'ansioso' ? ', más lento para no activarte de más' : p.feeling === 'cansado' ? ', algo más rápido y brillante para activarte' : '') + '.' : 'Sin arpegio: fondo estable para no competir con la lectura.');
+    why.push(T.arp ? 'Pulso ' + (T.arp === 1 ? 'denso' : T.arp === 2 ? 'constante' : 'tranquilo') + ' a ' + T.tempo + ' lpm' + (({ disperso:', pensado para sujetar la atención', ansioso:', más lento para no activarte de más', cansado:', algo más rápido y brillante para activarte',
+      perezoso:', rápido y con latido para darte arranque', aburrido:', con algo más de melodía para que no se haga plano', abrumado:', lento y con muy pocas notas para dejar espacio', triste:', en tonalidad luminosa y timbre cálido' })[p.feeling] || '') + '.' : 'Sin arpegio: fondo estable para no competir con la lectura.');
     if (T.melProb < .1) why.push('Poca melodía, para que no te «enganche» la música.');
   } else why.push(T.breath === 'box' ? 'Respiración cuadrada 4–4–4–4: sigue el orbe.' : T.breath ? 'Respiración 4–6 (exhalar más largo calma): sigue el orbe.' : 'Sonido grave y casi inmóvil, sin modulación, que se apaga solo.');
   why.push(T.nature ? 'Paisaje de ' + T.nature + ' en lugar de ruido.' : 'Ruido ' + NOISE_NAME[T.noise] + ' de fondo' + (T.noise === 'pink' ? ' (el rosa/blanco es el que tiene más estudios en TDAH)' : ' (más suave y envolvente)') + '.');
@@ -1884,7 +1911,10 @@ setInterval(updateRhythmInfo, 1000);
 
 Scene.realistic = S.realistic; applyTheme(S.theme); Scene.start();
 markDur(); syncSliders(); setPlayUI(); updateRhythmInfo(); requestAnimationFrame(frame);
-try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch(e){}
+try { if ('serviceWorker' in navigator){
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !running && !paused) location.reload(); });
+  navigator.serviceWorker.register('sw.js').catch(() => {}); } } catch(e){}
 })();
 </script>
 </body>
