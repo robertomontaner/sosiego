@@ -22,8 +22,9 @@ Al pulsar **Empezar**, Sosiego te hace 3 o 4 preguntas rápidas y genera una pis
 
 ### Efecto
 - En Enfoque, la **modulación de amplitud** (16 Hz) se aplica a toda la música, incluida la reverberación, y hay pulso rítmico (arpegio, bajo y, en electrónico, un latido suave).
-- **Arco de sesión**: la modulación empieza suave, sube durante los primeros ~2,5 minutos y baja en los últimos 2.
-- **Ritmo del día**: en los bajones típicos (14–16 h, noche) el Enfoque es algo menos intenso.
+- **Entrada suave**: la modulación sube durante el primer minuto de la sesión y después se mantiene completa y estable (no baja al final ni al cambiar de pista).
+- **Tu ajuste se recuerda**: si mueves «Efecto», Sosiego guarda esa proporción para las siguientes pistas y sesiones.
+- **Sin recortes ocultos**: la intensidad que eliges es la que suena, a cualquier hora.
 - **Movimiento espacial**: el sonido gira lentamente a tu alrededor (muy leve en Enfoque).
 - **Calma**: guía de respiración 4–6 (inhala 4 s, exhala 6 s); al meditar, respiración cuadrada 4–4–4–4.
 
@@ -41,6 +42,16 @@ Escenas realistas generadas por código en la GPU (WebGL, sin vídeos): **Planet
 **Vídeos:** Planetario, Fogata, Cabaña, Tren, Bosque y Coche bajo la lluvia usan bucles de vídeo (`assets/video/`, 720p, ~5,5 MB en total) generados por el autor con Grok Imagine (xAI) y convertidos en bucles sin corte. Si no cargan (sin conexión o con «Gráficos realistas» desactivado), se usa la escena por código.
 
 **Créditos de imagen:** las texturas de la Tierra (`assets/earth.jpg`, `assets/earth_maps.jpg`, `assets/moon.jpg`: superficie, nubes, luces nocturnas, océanos y Luna) proceden de los ejemplos de [three.js](https://github.com/mrdoob/three.js) (licencia MIT) y están basadas en imágenes *Blue Marble* de la NASA (dominio público).
+
+## Auditoría de diciembre de 2026
+
+Revisión completa del código frente a la evidencia, con medición de la salida de audio en un navegador automatizado (la versión anterior está en la rama `estable-2026-12-09`).
+
+- **Medido**: la modulación sale a 16 Hz exactos y con la profundidad prevista (índice 0,434 medido frente a 0,439 teórico con intensidad alta, solo música). El compresor final apenas actúa (≈0,2 dB), así que no aplana la modulación. Con ruido de fondo, la profundidad total baja en torno a un 20 %, porque el ruido no se modula.
+- **Corregido**: se quitó la reducción automática del 15 % de la modulación y del tempo a ciertas horas, y la bajada del efecto en los dos últimos minutos y tras cada cambio de pista; no tenían respaldo y restaban efecto.
+- **Ajustado a la evidencia**: la intensidad recomendada es «media» (en Woods et al. la profundidad no cambió los resultados; «suave» se recomienda por comodidad si estás ansioso o abrumado); el ruido baja cuando dices que estás bien (en Nigg et al. el ruido empeora algo el rendimiento sin dificultades de atención).
+- **Diferencias conocidas con el estudio**: allí la modulación iba sincronizada con el compás y limitada a una banda (200 Hz–1 kHz); aquí es independiente del ritmo y de banda completa, a propósito (ver nota de patentes). Es una adaptación, no una réplica.
+- **Interfaz**: pantalla de inicio con un único botón y arranque rápido «como la última vez», tiempo restante siempre visible, iconos propios, deslizadores coherentes, foco de teclado visible, diálogos accesibles, barra espaciadora para pausar, respeto de «reducir movimiento» y pantalla atenuada con fundido largo al dormir.
 
 ## Lo que dice la ciencia (y lo que no)
 
