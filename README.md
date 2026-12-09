@@ -8,12 +8,14 @@ Todo el sonido se **genera en tu dispositivo** con la Web Audio API: no hay serv
 
 ## Qué hace
 
-Al pulsar **Empezar**, Sosiego te hace 3 o 4 preguntas rápidas y genera una pista a tu medida:
+Al pulsar **Empezar** se abre un único panel, con lo último que usaste ya marcado:
 
-1. **¿Qué vas a hacer?** Trabajar/estudiar, crear, leer, relajarte, meditar o dormir. Decide el modo (Enfoque, Calma o Dormir).
-2. **¿Cómo te sientes?** Disperso, ansioso, abrumado, cansado, perezoso, aburrido, bajo de ánimo o bien. Regula cuánto estimula el sonido: tempo, brillo, densidad del pulso, melodía, tonalidad, ruido e intensidad recomendada (más estímulo si falta energía, menos si sobra).
-3. **¿Qué sonido te apetece?** Cálido (piano eléctrico y pads), cristal (campanas y marimba), naturaleza (lluvia, mar o viento), electrónico (pulso suave) o sorpréndeme.
-4. **¿Cuánta intensidad?** (solo en Enfoque) Suave, media o alta. Controla la profundidad de la modulación.
+- **Para qué**: Enfoque (trabajar, crear o leer), Calma (relajarte o respirar) o Dormir. Decide el tipo de sonido.
+- **Tu energía ahora**: acelerado, disperso, apagado o bien. Regula cuánto estimula el sonido (más lento y con menos notas si te sobra energía; más rápido y brillante si te falta).
+- **Sonido**: cálido, cristal, naturaleza, electrónico o «Sorpréndeme». Es cuestión de gusto.
+- **Enfoque profundo (beta)**: añade un colchón sostenido, quita la melodía y hace pasar también el ruido de fondo por la modulación. Medido en la salida, la modulación total a 16 Hz pasa de un índice de ≈0,21 a ≈0,42 con el mismo volumen.
+
+La intensidad de la modulación se ajusta con el deslizador «Efecto», que se recuerda.
 
 ### Variedad
 - Cada pista se **genera al momento** a partir de una semilla: tonalidad, escala, progresión de acordes, tempo, instrumentos, patrón de arpegio, bajo y paisaje natural. Nunca suena igual dos veces y cada una tiene nombre propio. Sosiego recuerda las últimas 8 pistas y evita repetir una parecida (tonalidad, escala, acordes, timbre, patrón).

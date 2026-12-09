@@ -211,6 +211,47 @@ body.idle .playbtn .pl{display:inline}
 .sci .lim{color:var(--mut);font-size:13.5px}
 @media (min-width:900px){.hero{padding-top:104px}.eyebrow{font-size:12.5px}.meta{font-size:16px}}
 @media (prefers-reduced-motion:reduce){.ib,.playbtn,.theme-card{transition:none}}
+
+/* ===== Menú de sesión (una sola pantalla) ===== */
+.setup{max-width:540px;padding:22px 22px 20px;max-height:92svh;overflow:auto}
+.setup-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.setup-head h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.xbtn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:var(--mut);cursor:pointer;font-size:13px}
+.xbtn:hover{color:#fff;border-color:var(--a)}
+.lbl{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:18px 0 8px}
+.seg{display:grid;gap:8px}
+.seg.modes{grid-template-columns:repeat(3,1fr)}
+.seg.feels{grid-template-columns:repeat(4,1fr)}
+.seg button{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 6px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:rgba(255,255,255,.72);font-size:14px;font-weight:600;cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s}
+.seg button svg{opacity:.8}
+.seg.modes button{padding:18px 6px 14px;font-size:15.5px}
+.seg button:hover{border-color:rgba(255,255,255,.28);color:#fff}
+.seg button[aria-pressed=true]{color:#fff;border-color:transparent;background:linear-gradient(rgba(24,30,56,.92),rgba(24,30,56,.92)) padding-box,linear-gradient(135deg,var(--a),var(--b)) border-box;box-shadow:0 6px 24px rgba(0,0,0,.35),0 0 22px color-mix(in srgb,var(--a) 22%,transparent)}
+.seg button[aria-pressed=true] svg{opacity:1;color:var(--a)}
+.pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.pills:empty{display:none}
+.pills button{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.75);font-size:14px;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.pills button:hover{border-color:rgba(255,255,255,.3);color:#fff}
+.pills button[aria-pressed=true]{background:#fff;color:#0b1020;border-color:#fff;font-weight:600}
+.hint{font-size:13px;color:var(--mut);margin:9px 2px 0;min-height:19px}
+.deep{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding:13px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);cursor:pointer;font-size:14.5px}
+.deep input{position:absolute;opacity:0;pointer-events:none}
+.deep .sw{flex:none;width:40px;height:24px;border-radius:99px;background:rgba(255,255,255,.16);position:relative;transition:background .18s;margin-top:1px}
+.deep .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s}
+.deep input:checked + .sw{background:linear-gradient(135deg,var(--a),var(--b))}
+.deep input:checked + .sw::after{transform:translateX(16px)}
+.deep input:focus-visible + .sw{outline:2px solid var(--a);outline-offset:2px}
+.deep .note{display:block;margin-top:2px}
+.go{width:100%;margin-top:18px;height:56px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--a),var(--b));color:#0b1020;font-size:17px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .15s}
+.go:hover{transform:translateY(-1px)}.go:active{transform:scale(.985)}
+@media (max-width:560px){
+  #modal{align-items:flex-end;padding:0}
+  #modal .setup{max-width:none;border-radius:28px 28px 0 0;border-bottom:0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .3s cubic-bezier(.2,.8,.2,1)}
+  .seg.feels button{font-size:12.5px;padding:12px 2px 10px}
+}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (max-height:800px){.setup{padding-top:16px;padding-bottom:16px}.lbl{margin:12px 0 7px}.seg.modes button{padding:12px 6px 10px}.seg.feels button{padding:10px 4px 9px}.hint{margin-top:7px}.deep{margin-top:12px;padding:10px 12px}.go{margin-top:12px;height:52px}}
+@media (prefers-reduced-motion:reduce){#modal .setup{animation:none}.seg button,.pills button,.go{transition:none}}
 </style>
 </head>
 <body>
@@ -328,12 +369,18 @@ body.idle .playbtn .pl{display:inline}
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="qTitle">
-  <div class="sheet">
-    <button class="btn repeat" id="repeat" hidden></button>
-    <div class="step" id="qStep"></div>
-    <h2 id="qTitle" style="margin-bottom:14px"></h2>
-    <div class="opts" id="qOpts"></div>
-    <div class="foot"><button class="link" id="qBack">← Atrás</button><button class="link" id="qClose">Cerrar</button></div>
+  <div class="sheet setup">
+    <div class="setup-head"><h2 id="qTitle">Tu sesión</h2><button class="xbtn" id="qClose" aria-label="Cerrar">✕</button></div>
+    <p class="lbl">Para qué</p>
+    <div class="seg modes" id="sMode" role="group" aria-label="Para qué"></div>
+    <div class="pills" id="sAct" role="group" aria-label="Actividad"></div>
+    <p class="lbl">Tu energía ahora</p>
+    <div class="seg feels" id="sFeel" role="group" aria-label="Tu energía ahora"></div>
+    <p class="hint" id="sHint"></p>
+    <p class="lbl">Sonido</p>
+    <div class="pills" id="sPal" role="group" aria-label="Sonido"></div>
+    <label class="deep" id="sDeepRow"><input type="checkbox" id="sDeep"><span class="sw" aria-hidden="true"></span><span><b>Enfoque profundo</b> <span class="tag">beta</span><span class="note">Más denso y continuo, sin melodía y con todo el sonido modulado. Pruébalo si el efecto se te queda corto.</span></span></label>
+    <button class="go" id="sGo"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span id="sGoTxt">Empezar</span></button>
   </div>
 </div>
 <div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -1190,15 +1237,15 @@ const IC = {
   media:'<path d="M6 18v-3"/><path d="M12 18v-6"/><path d="M18 18V7" opacity=".25"/>',
   alta:'<path d="M6 18v-3"/><path d="M12 18v-6"/><path d="M18 18V7"/>'
 };
-const QUESTIONS = [
-  { id:'activity', t:'¿Qué vas a hacer ahora?', o:[['trabajar','Trabajar','o estudiar'],['crear','Crear','escribir, diseñar'],['leer','Leer','sin melodía que distraiga'],['relajar','Relajarme','bajar revoluciones'],['meditar','Meditar','respiración guiada'],['dormir','Dormir','se apaga solo']] },
-  { id:'feeling',  t:'¿Cómo te sientes?', o:[['disperso','Disperso','mente en caos'],['ansioso','Ansioso','acelerado, inquieto'],['abrumado','Abrumado','demasiadas cosas a la vez'],['cansado','Cansado','sin energía'],['perezoso','Perezoso','sin ganas de empezar'],['aburrido','Aburrido','nada me engancha'],['triste','Bajo de ánimo','apagado, triste'],['bien','Bien','tranquilo']] },
-  { id:'palette',  t:'¿Qué sonido te apetece?', o:[['calido','Cálido','piano y pads'],['cristal','Cristal','campanas y marimba'],['naturaleza','Naturaleza','lluvia, mar o viento'],['electronico','Electrónico','pulso suave'],['sorpresa','Sorpréndeme','aprende de tus 👍', true]] },
-  { id:'intensity',t:'¿Cuánta intensidad?', when:p => isFocus(p.activity), o:[['suave','Suave','modulación ligera'],['media','Media','buen punto de partida'],['alta','Alta','modulación marcada']],
-    rec:p => ({ ansioso:'suave', abrumado:'suave' })[p.feeling] || 'media' }
-];
-const LABEL = {}; QUESTIONS.forEach(q => q.o.forEach(([k, l]) => LABEL[k] = l));
-const icon = k => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>';
+const LABEL = { trabajar:'Trabajar', crear:'Crear', leer:'Leer', relajar:'Relajarme', meditar:'Meditar', dormir:'Dormir',
+  disperso:'Disperso', ansioso:'Acelerado', cansado:'Apagado', bien:'Bien', abrumado:'Abrumado', perezoso:'Perezoso', aburrido:'Aburrido', triste:'Bajo de ánimo',
+  calido:'Cálido', cristal:'Cristal', naturaleza:'Naturaleza', electronico:'Electrónico', sorpresa:'Sorpréndeme' };
+const MODES_UI = [['focus','Enfoque','meditar',[['trabajar','Trabajar o estudiar'],['crear','Crear'],['leer','Leer']]], ['calm','Calma','relajar',[['relajar','Relajarme'],['meditar','Respirar y meditar']]], ['sleep','Dormir','dormir',[['dormir','Dormir']]]];
+const FEELS_UI = [['ansioso','Acelerado','Más lento y con menos notas, para no activarte de más.'], ['disperso','Disperso','Pulso constante y poca melodía, para sujetar la atención.'],
+  ['cansado','Apagado','Más rápido y brillante, para darte energía.'], ['bien','Bien','Equilibrado y con el ruido de fondo más bajo.']];
+const FEEL_OLD = { abrumado:'ansioso', perezoso:'cansado', aburrido:'cansado', triste:'bien' };
+const PALS_UI = [['sorpresa','Sorpréndeme'],['calido','Cálido'],['cristal','Cristal'],['naturaleza','Naturaleza'],['electronico','Electrónico']];
+const icon = k => '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>';
 const isFocus = a => ['trabajar','crear','leer'].includes(a);
 const modeOf = a => isFocus(a) ? 'focus' : a === 'dormir' ? 'sleep' : 'calm';
 const MODE_LABEL = { focus:'Enfoque', calm:'Calma', sleep:'Dormir' };
@@ -1292,6 +1339,9 @@ function makeTrack(p, seed){
     if (M.soft && T.padTimbre === 'warm') T.padTimbre = 'soft';
     if (M.warm && T.padTimbre === 'soft' && pal !== 'cristal' && pal !== 'naturaleza') T.padTimbre = 'warm';
   }
+  // Enfoque profundo (beta): más material continuo para que la modulación tenga dónde agarrar, sin melodía, y el ruido también modulado
+  T.deep = !!p.deep && mode === 'focus';
+  if (T.deep){ T.melProb = 0; if (T.arp) T.arp = Math.min(T.arp, 2); if (!T.bass || T.bass > 4) T.bass = 4; T.amDepth = Math.min(.85, T.amDepth * 1.2); }
   return T;
 }
 
@@ -1552,6 +1602,12 @@ function startTrack(p, seed){
   const music = ctx.createGain(), nat = ctx.createGain(); music.connect(musicIn); nat.connect(natureOut);
   music.gain.setValueAtTime(0, t); music.gain.linearRampToValueAtTime(1, t + 4); nat.gain.setValueAtTime(0, t); nat.gain.linearRampToValueAtTime(1, t + 5);
   cur = { music, nat, nodes: T.nature ? startNature(T.nature, nat) : [] };
+  for (const n in noises){ try { noises[n].g.disconnect(); } catch(e){} noises[n].g.connect(T.deep ? amGain : master); }   // en profundo el ruido pasa por la modulación
+  if (T.deep){ // colchón sostenido (tónica, quinta y octava) que da a la modulación un sonido continuo
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = .4; lp.connect(music);
+    [[0, .011, -6], [7, .008, 5], [12, .007, -3], [12, .006, 8]].forEach(([iv, g0, det]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = midi(T.root + iv); o.detune.value = det;
+      g.gain.value = g0; o.connect(g); g.connect(lp); o.start(t); cur.nodes.push(o); });
+  }
   ['amRate','amDepth','noise','noiseVol','music','cutoff'].forEach(k => S[k] = T[k]);
   if (T.mode === 'focus') S.amDepth = clamp(T.amDepth * (S.fxBias || 1), 0, .85);
   newSection(true); applyParams(); syncSliders();
@@ -1791,11 +1847,11 @@ async function nextTrack(p){ if (!S.profile && !p) return openQuestions(); if (p
   if (running) startTrack(S.profile, (Math.random()*2**32) >>> 0); else start(S.profile); }
 
 /* ---------- Interfaz ---------- */
-function profileText(p){ return [LABEL[p.activity], LABEL[p.feeling], LABEL[p.palette], p.intensity && isFocus(p.activity) ? 'intensidad ' + p.intensity : ''].filter(Boolean).join(' · '); }
+function profileText(p){ return [LABEL[p.activity], LABEL[p.feeling], LABEL[p.palette], p.deep && isFocus(p.activity) ? 'profundo' : ''].filter(Boolean).join(' · '); }
 function showTrack(){
   $('#trackName').textContent = T ? T.name : '';
   const palName = PAL_NAME[T.pal];
-  $('#trackMeta').textContent = (pomo && pomo.phase === 'break' ? 'Descanso: levántate, estira, bebe agua · ' : S.task ? '«' + S.task + '» · ' : '') + MODE_LABEL[T.mode] + ' · ' + palName + (T.nature ? ' (' + T.nature + ')' : '');
+  $('#trackMeta').textContent = (pomo && pomo.phase === 'break' ? 'Descanso: levántate, estira, bebe agua · ' : S.task ? '«' + S.task + '» · ' : '') + MODE_LABEL[T.mode] + (T.deep ? ' profundo' : '') + ' · ' + palName + (T.nature ? ' (' + T.nature + ')' : '');
 }
 const PAL_NAME = { calido:'cálido', cristal:'cristal', naturaleza:'naturaleza', electronico:'electrónico', cinematico:'cinematográfico' };
 const NOISE_NAME = { none:'ninguno', brown:'marrón', pink:'rosa', white:'blanco' };
@@ -1806,6 +1862,7 @@ function showGuide(){
   if (T.mode === 'focus'){
     why.push('Modulación a ' + S.amRate + ' Hz al ' + Math.round(S.amDepth/.85*100) + ' %' + (Math.abs((S.fxBias || 1) - 1) > .05 ? ' (ajustada por ti con «Efecto»; Sosiego lo recuerda)' : p.intensity ? ' (intensidad ' + p.intensity + ')' : '') + '. 16 Hz es la velocidad que mejor resultó en el estudio; entra suave durante el primer minuto.');
     why.push('Tempo de ' + T.tempo + ' lpm.');
+    if (T.deep) why.push('Enfoque profundo: un colchón sostenido de fondo, sin melodía, y el ruido también pasa por la modulación, para que el efecto sea continuo.');
     why.push(T.arp ? 'Pulso ' + (T.arp === 1 ? 'denso' : T.arp === 2 ? 'constante' : 'tranquilo') + ' a ' + T.tempo + ' lpm' + (({ disperso:', pensado para sujetar la atención', ansioso:', más lento para no activarte de más', cansado:', algo más rápido y brillante para activarte',
       perezoso:', rápido y con latido para darte arranque', aburrido:', con algo más de melodía para que no se haga plano', abrumado:', lento y con muy pocas notas para dejar espacio', triste:', en tonalidad luminosa y timbre cálido' })[p.feeling] || '') + '.' : 'Sin arpegio: fondo estable para no competir con la lectura.');
     if (T.melProb < .1) why.push('Poca melodía, para que no te «enganche» la música.');
@@ -1859,37 +1916,32 @@ function updateRhythmInfo(){
 let lastFocus = null;
 function openM(sel){ const m = $(sel); if (!m.classList.contains('open')) lastFocus = document.activeElement; m.classList.add('open'); const sh = m.querySelector('.sheet'); sh.tabIndex = -1; sh.focus({ preventScroll:true }); }
 function closeM(sel){ const m = $(sel); if (!m.classList.contains('open')) return; m.classList.remove('open'); try { lastFocus && lastFocus.focus({ preventScroll:true }); } catch(e){} }
-/* preguntas */
-let qAns = {}, qIdx = 0;
+/* menú de sesión: una sola pantalla, con lo último que usaste ya marcado */
+let draft = null;
 function openQuestions(){
-  qAns = {}; qIdx = 0;
-  const r = $('#repeat');
-  if (S.profile){ r.hidden = false; r.textContent = '↺ Igual que la última vez: ' + profileText(S.profile); } else r.hidden = true;
-  openM('#modal'); renderQ();
+  const p = S.profile || {};
+  draft = { activity: LABEL[p.activity] && p.activity || 'trabajar', feeling: FEEL_OLD[p.feeling] || (p.feeling && FEELS_UI.some(f => f[0] === p.feeling) ? p.feeling : 'disperso'),
+            palette: PALS_UI.some(x => x[0] === p.palette) ? p.palette : 'sorpresa', deep: !!p.deep };
+  renderSetup(); openM('#modal');
 }
-const activeQs = () => QUESTIONS.filter(q => !q.when || q.when(qAns));
-function renderQ(){
-  const qs = activeQs(), q = qs[qIdx];
-  $('#qTitle').textContent = q.t;
-  $('#qStep').innerHTML = qs.map((_, i) => '<span class="' + (i < qIdx ? 'done' : i === qIdx ? 'now' : '') + '"></span>').join('');
-  const rec = q.rec ? q.rec(qAns) : null, box = $('#qOpts'); box.innerHTML = '';
-  box.className = 'opts cols' + (q.o.length === 3 ? 3 : 2);
-  q.o.forEach(([k, l, sub, wide]) => { const b = document.createElement('button');
-    if (wide && q.o.length % 2) b.classList.add('wide');
-    if (k === rec) b.classList.add('rec');
-    b.innerHTML = '<span class="ic">' + icon(k) + '</span><span class="lb">' + l + '</span><span class="sb">' + sub + '</span>' + (k === rec ? '<span class="badge">recomendado</span>' : '');
-    b.addEventListener('click', () => answer(q.id, k)); box.appendChild(b); });
-  const sh = $('#modal .sheet'); sh.classList.remove('enter'); void sh.offsetWidth; sh.classList.add('enter');
-  $('#qBack').style.visibility = qIdx ? 'visible' : 'hidden';
+function seg(box, items, cur, onPick, withIcon){
+  box.innerHTML = '';
+  items.forEach(([k, l, ic]) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', k === cur);
+    b.innerHTML = (withIcon ? icon(ic || k) : '') + '<span>' + l + '</span>'; b.addEventListener('click', () => { onPick(k); renderSetup(); }); box.appendChild(b); });
 }
-function answer(id, k){
-  qAns[id] = k; const qs = activeQs();
-  if (qIdx + 1 < qs.length){ qIdx++; renderQ(); return; }
-  closeM('#modal'); finish({ ...qAns });
+function renderSetup(){
+  const mode = modeOf(draft.activity), M = MODES_UI.find(m => m[0] === mode);
+  seg($('#sMode'), MODES_UI.map(m => [m[0], m[1], m[2]]), mode, k => { draft.activity = MODES_UI.find(m => m[0] === k)[3][0][0]; }, true);
+  seg($('#sAct'), M[3].length > 1 ? M[3] : [], draft.activity, k => { draft.activity = k; });
+  seg($('#sFeel'), FEELS_UI.map(f => [f[0], f[1]]), draft.feeling, k => { draft.feeling = k; }, true);
+  $('#sHint').textContent = mode === 'sleep' ? 'Sonido grave y casi inmóvil, que se apaga solo.' : mode === 'calm' ? (draft.feeling === 'ansioso' ? 'Respiración guiada 4–6 y sonidos suaves.' : draft.activity === 'meditar' ? 'Respiración cuadrada guiada.' : 'Acordes lentos y respiración guiada.') : FEELS_UI.find(f => f[0] === draft.feeling)[2];
+  seg($('#sPal'), PALS_UI, draft.palette, k => { draft.palette = k; });
+  $('#sDeepRow').hidden = mode !== 'focus'; $('#sDeep').checked = draft.deep;
+  $('#sGoTxt').textContent = running || paused ? 'Aplicar' : 'Empezar';
 }
+$('#sDeep').addEventListener('change', e => { draft.deep = e.target.checked; });
+$('#sGo').addEventListener('click', () => { const p = { activity: draft.activity, feeling: draft.feeling, palette: draft.palette }; if (isFocus(p.activity) && draft.deep) p.deep = true; closeM('#modal'); finish(p); });
 async function finish(p){ try { if (running || paused) await nextTrack(p); else await start(p); } catch(e){ console.error(e); setText('#orbSub', 'no se pudo iniciar el audio'); $('#trackMeta').textContent = 'No se pudo iniciar el audio. Prueba a tocar Empezar otra vez.'; } }
-$('#repeat').addEventListener('click', () => { closeM('#modal'); finish({ ...S.profile }); });
-$('#qBack').addEventListener('click', () => { if (qIdx){ qIdx--; renderQ(); } });
 $('#qClose').addEventListener('click', () => closeM('#modal'));
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM('#modal'); });
 document.addEventListener('keydown', e => {
