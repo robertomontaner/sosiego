@@ -16,7 +16,11 @@ Al pulsar **Empezar** se abre un único panel, con lo último que usaste ya marc
 - **Enfoque profundo (beta)**: añade un colchón sostenido, quita la melodía y hace pasar también el ruido de fondo por la modulación. Medido en la salida, la modulación total a 16 Hz pasa de un índice de ≈0,21 a ≈0,42 con el mismo volumen. El colchón cambia de una pista a otra (intervalos, timbre y brillo) y es fijo dentro de cada pista.
 - **Relevo cada 20 minutos**: en Enfoque, Sosiego pasa con un fundido lento a otra pista del mismo tipo (se puede desactivar en Ajustes).
 
+- **Instrumentos grabados (beta)**: piano, arpa, marimba, glockenspiel y cuerdas reales en lugar de sintetizadores (29 muestras, 0,7 MB). El motor generativo es el mismo, así que la variedad se mantiene. La modulación y los niveles medidos son equivalentes a los de la síntesis.
+
 La intensidad de la modulación se ajusta con el deslizador «Efecto», que se recuerda.
+
+**Nivel de salida**: subió unos 5 dB respecto a las primeras versiones, con un limitador que solo actúa en picos (medido: no toca la modulación).
 
 ### Variedad
 - Cada pista se **genera al momento** a partir de una semilla: tonalidad, escala, progresión de acordes, tempo, instrumentos, patrón de arpegio, bajo y paisaje natural. Nunca suena igual dos veces y cada una tiene nombre propio. Sosiego recuerda las últimas 8 pistas y evita repetir una parecida (tonalidad, escala, acordes, timbre, patrón).
@@ -43,6 +47,8 @@ Opción en *Ajustes del sonido*, desactivada por defecto: pads con barrido de fi
 Escenas realistas generadas por código en la GPU (WebGL, sin vídeos): **Planetario** (Tierra con texturas reales, Saturno y el Sol), **Nubes** (el cielo sigue la hora del día), **Bosque** con niebla y rayos de sol, **Bajo el agua**, **Coche bajo la lluvia**, **Cabaña** con chimenea, **Fogata** y **Tren**. Hay una versión ligera dibujada en 2D (opción «Gráficos realistas») y el diseño **Clásico · origen** (también en la rama `clasico-origen`). Cada ambiente tiene su propio sonido generado por la app (lluvia, fuego, agua, viento con pájaros, tren), opcional y con volumen aparte.
 
 **Vídeos:** Planetario, Fogata, Cabaña, Tren, Bosque y Coche bajo la lluvia usan bucles de vídeo (`assets/video/`, 720p, ~5,5 MB en total) generados por el autor con Grok Imagine (xAI) y convertidos en bucles sin corte. Si no cargan (sin conexión o con «Gráficos realistas» desactivado), se usa la escena por código.
+
+**Créditos de sonido:** las muestras de `assets/samples/` proceden de [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0), grabada por Sam Gossner y Simon Dalzell para Versilian Studios; el piano vertical es de Simon Dalzell (Ivy Audio). Están recortadas, normalizadas y convertidas a MP3.
 
 **Créditos de imagen:** las texturas de la Tierra (`assets/earth.jpg`, `assets/earth_maps.jpg`, `assets/moon.jpg`: superficie, nubes, luces nocturnas, océanos y Luna) proceden de los ejemplos de [three.js](https://github.com/mrdoob/three.js) (licencia MIT) y están basadas en imágenes *Blue Marble* de la NASA (dominio público).
 

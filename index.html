@@ -250,6 +250,7 @@ body.idle .playbtn .pl{display:inline}
   .seg.feels button{font-size:12.5px;padding:12px 2px 10px}
 }
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (max-height:900px){.deep .note{display:none}}
 @media (max-height:800px){.setup{padding-top:16px;padding-bottom:16px}.lbl{margin:12px 0 7px}.seg.modes button{padding:12px 6px 10px}.seg.feels button{padding:10px 4px 9px}.hint{margin-top:7px}.deep{margin-top:12px;padding:10px 12px}.go{margin-top:12px;height:52px}}
 @media (prefers-reduced-motion:reduce){#modal .setup{animation:none}.seg button,.pills button,.go{transition:none}}
 </style>
@@ -352,7 +353,7 @@ body.idle .playbtn .pl{display:inline}
 
   <footer>
     Sosiego es software libre (MIT). Todo el sonido se genera en tu dispositivo: sin cuentas, sin rastreo, sin suscripción.<br>
-    No está afiliado a Brain.fm ni a Endel.
+    No está afiliado a Brain.fm ni a Endel. Instrumentos grabados: VSCO 2 Community Edition (CC0), de Versilian Studios; piano de Simon Dalzell (Ivy Audio).
   </footer>
   </section>
 </main>
@@ -381,6 +382,7 @@ body.idle .playbtn .pl{display:inline}
     <p class="lbl">Sonido</p>
     <div class="pills" id="sPal" role="group" aria-label="Sonido"></div>
     <label class="deep" id="sDeepRow"><input type="checkbox" id="sDeep"><span class="sw" aria-hidden="true"></span><span><b>Enfoque profundo</b> <span class="tag">beta</span><span class="note">Más denso y continuo, sin melodía y con todo el sonido modulado. Pruébalo si el efecto se te queda corto.</span></span></label>
+    <label class="deep" id="sRealRow" style="margin-top:8px"><input type="checkbox" id="sReal"><span class="sw" aria-hidden="true"></span><span><b>Instrumentos grabados</b> <span class="tag">beta</span><span class="note">Piano, arpa, marimba y cuerdas de verdad en lugar de sintetizadores.</span></span></label>
     <button class="go" id="sGo"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span id="sGoTxt">Empezar</span></button>
   </div>
 </div>
@@ -1253,8 +1255,8 @@ const MODE_LABEL = { focus:'Enfoque', calm:'Calma', sleep:'Dormir' };
 const PALETTES = ['calido','cristal','naturaleza','electronico'];
 
 /* ---------- Estado ---------- */
-const PERSIST = ['autoNext','fxBias','hq','volume','minutes','binaural','timeAdapt','hrManual','profile','likes','spatial','task','recent','theme','themeSound','themeVol','realistic'];
-const S = { autoNext:true, fxBias:1, hq:false, realistic:true, theme:'planetario', themeSound:true, themeVol:.5, recent:[], spatial:true, task:'', volume:.7, minutes:45, binaural:false, timeAdapt:true, hrManual:null, hrLive:null, profile:null,
+const PERSIST = ['real','autoNext','fxBias','hq','volume','minutes','binaural','timeAdapt','hrManual','profile','likes','spatial','task','recent','theme','themeSound','themeVol','realistic'];
+const S = { real:false, autoNext:true, fxBias:1, hq:false, realistic:true, theme:'planetario', themeSound:true, themeVol:.5, recent:[], spatial:true, task:'', volume:.7, minutes:45, binaural:false, timeAdapt:true, hrManual:null, hrLive:null, profile:null,
             likes:{ calido:0, cristal:0, naturaleza:0, electronico:0 },
             amRate:16, amDepth:.5, noise:'brown', noiseVol:.2, music:.85, natureVol:.8, cutoff:1800 };
 try { const sv = JSON.parse(localStorage.getItem('sosiego2') || '{}'); PERSIST.forEach(k => { if (k in sv) S[k] = sv[k]; }); } catch(e){}
@@ -1348,6 +1350,7 @@ function makeTrack(p, seed){
 }
 
 /* ---------- Motor de audio ---------- */
+const OUT_GAIN = 2;   // nivel de salida (+6 dB respecto a las primeras versiones)
 let ctx = null, running = false, tickTimer = null, uiTimer = null, wakeLock = null;
 let eqLow, eqHigh, IR1, IR2, spatialPan, panDepth, master, fade, comp, analyser, musicIn, filter, revSend, reverb, amGain, lfo, lfoDepth, breathGain, musicOut, natureOut, NB = null;
 let noises = {}, bin = null, cur = null, T = null, sec = null;
@@ -1388,7 +1391,8 @@ const bright = () => { if (!S.timeAdapt) return 1; const h = new Date().getHours
 async function initAudio(){
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC({ latencyHint:'playback' });
-  master = ctx.createGain(); fade = ctx.createGain(); comp = ctx.createDynamicsCompressor(); analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+  master = ctx.createGain(); fade = ctx.createGain(); comp = ctx.createDynamicsCompressor(); comp.threshold.value = -8; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .25;   // limitador: solo actúa en picos, no aplana la modulación
+  analyser = ctx.createAnalyser(); analyser.fftSize = 512;
   eqLow = ctx.createBiquadFilter(); eqLow.type = 'lowshelf'; eqLow.frequency.value = 180;
   eqHigh = ctx.createBiquadFilter(); eqHigh.type = 'highshelf'; eqHigh.frequency.value = 5500;
   master.connect(fade); fade.connect(comp); comp.connect(analyser);
@@ -1427,7 +1431,7 @@ function applyHQ(){
 function applyParams(instant){
   if (!ctx) return;
   const t = ctx.currentTime, k = instant ? .01 : .15;
-  master.gain.setTargetAtTime(S.volume*.9, t, .1);
+  master.gain.setTargetAtTime(S.volume * .9 * OUT_GAIN, t, .1);
   lfo.frequency.setTargetAtTime(S.amRate, t, k);
   const d = S.amDepth * arc();
   lfoDepth.gain.setTargetAtTime(d/2, t, instant ? .01 : 1);
@@ -1454,6 +1458,37 @@ function setBinaural(on){
 
 /* ---------- Instrumentos ---------- */
 function panned(dest, pan){ const p = ctx.createStereoPanner(); p.pan.value = pan; p.connect(dest); return p; }
+/* ---- Instrumentos grabados (beta): muestras CC0 de VSCO 2 Community Edition ---- */
+const SMP_MAP = { piano:[57,65,73,81,89], marimba:[65,72,79,83,89], glock:[79,84,91,96], harp:[55,62,69,76,83,89], str:[36,43,50,57,64,71,77,79,86] };
+let SMP = null, smpState = 0;   // 0 sin cargar · 1 cargando · 2 listas
+function loopify(c, b){ // convierte una nota sostenida en un bucle sin costura (fundido cruzado de igual potencia)
+  const x = b.getChannelData(0), sr = b.sampleRate, a = Math.round(.04*sr), L = x.length - a - Math.round(.08*sr), N = Math.round(.7*sr), out = c.createBuffer(1, L - N, sr), d = out.getChannelData(0);
+  for (let i = 0; i < L - N; i++) d[i] = x[a + i];
+  for (let i = 0; i < N; i++){ const k = i / N; d[i] = x[a + i]*Math.sin(k*Math.PI/2) + x[a + L - N + i]*Math.cos(k*Math.PI/2); }
+  return out;
+}
+async function loadSamples(){
+  if (smpState || !ctx) return; smpState = 1; const c = ctx, out = {};
+  try {
+    await Promise.all(Object.entries(SMP_MAP).flatMap(([k, ms]) => ms.map(async m => { const r = await fetch('assets/samples/' + k + '_' + m + '.mp3'); if (!r.ok) throw new Error(r.status);
+      let b = await c.decodeAudioData(await r.arrayBuffer()); if (k === 'str') b = loopify(c, b); (out[k] = out[k] || {})[m] = b; })));
+    SMP = out; smpState = 2;
+  } catch(e){ smpState = 0; console.warn('No se pudieron cargar los instrumentos grabados; se usa la síntesis', e); }
+  showGuide();
+}
+const real = () => S.real && smpState === 2;
+function nearest(kind, m){ let best = SMP_MAP[kind][0]; for (const b of SMP_MAP[kind]) if (Math.abs(b - m) < Math.abs(best - m)) best = b; return best; }
+function smp(kind, t, m, gain, dest, pan){
+  const base = nearest(kind, m), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = SMP[kind][base]; src.playbackRate.value = Math.pow(2, (m - base)/12);
+  g.gain.value = gain; src.connect(g); g.connect(panned(dest, pan)); src.start(t);
+}
+function padReal(t, notes, dur, dest){ // cuerdas sostenidas (violonchelos y violas)
+  const att = Math.min(6, dur*.35), rel = Math.min(10, dur*.6 + 3);
+  notes.forEach((m, i) => { const base = nearest('str', m), src = ctx.createBufferSource(), g = ctx.createGain(), pk = .085 * (i === 0 ? 1.25 : 1) * (m > 76 ? .7 : 1);
+    src.buffer = SMP.str[base]; src.loop = true; src.playbackRate.value = Math.pow(2, (m - base)/12) * (1 + rnd(-.0015, .0015));
+    g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(pk, t + i*.3, att/3); g.gain.setTargetAtTime(0, t + dur, rel/4);
+    src.connect(g); g.connect(panned(dest, i === 0 ? 0 : [-.45, .45, -.2, .25][(i - 1) % 4])); src.start(t, rnd(0, src.buffer.duration)); src.stop(t + dur + rel + .5); });
+}
 /* ---- Instrumentos «Sonido mejorado (beta)» ---- */
 function padHQ(t, notes, dur, timbre, dest){
   const att = Math.min(6, dur*.35), rel = Math.min(10, dur*.6 + 3);
@@ -1495,6 +1530,7 @@ function pluckHQ(t, m, v, dest){
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.014*v, t + .008); g.gain.setTargetAtTime(0, t + .01, .2);
 }
 function pad(t, notes, dur, timbre, dest){
+  if (real() && timbre !== 'glass') return padReal(t, notes, dur, dest);
   if (S.hq) return padHQ(t, notes, dur, timbre, dest);
   const att = Math.min(6, dur*.35), rel = Math.min(10, dur*.6 + 3);
   const layers = timbre === 'warm' ? [['sawtooth',-7,.006],['sawtooth',7,.006],['sine',0,.016]]
@@ -1509,6 +1545,7 @@ function pad(t, notes, dur, timbre, dest){
   }));
 }
 function keys(t, m, v, dest){ // piano eléctrico por FM
+  if (real()) return smp('piano', t, m, .11*v, dest, clamp((m - 70)/30, -.45, .45));
   if (S.hq) return keysHQ(t, m, v, dest);
   const f = midi(m), c = ctx.createOscillator(), mo = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
   c.frequency.value = f; mo.frequency.value = f; mg.gain.setValueAtTime(f*2, t); mg.gain.setTargetAtTime(f*.2, t, .3);
@@ -1517,6 +1554,7 @@ function keys(t, m, v, dest){ // piano eléctrico por FM
   c.start(t); mo.start(t); c.stop(t + 5); mo.stop(t + 5);
 }
 function marimba(t, m, v, dest){
+  if (real()) return smp('marimba', t, m, .075*v, dest, rnd(-.5, .5));
   const f = midi(m), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain();
   o.frequency.value = f; o2.frequency.value = f*3.98; g2.gain.setValueAtTime(.18, t); g2.gain.setTargetAtTime(0, t, .04);
   o2.connect(g2); g2.connect(g); o.connect(g); g.connect(panned(dest, rnd(-.6, .6)));
@@ -1524,6 +1562,7 @@ function marimba(t, m, v, dest){
   o.start(t); o2.start(t); o.stop(t + 2.5); o2.stop(t + 2.5);
 }
 function pluck(t, m, v, dest){
+  if (real()) return smp('harp', t, m, .1*v, dest, rnd(-.4, .4));
   if (S.hq) return pluckHQ(t, m, v, dest);
   const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
   o.type = 'sawtooth'; o.frequency.value = midi(m); lp.type = 'lowpass'; lp.Q.value = .9;
@@ -1532,6 +1571,7 @@ function pluck(t, m, v, dest){
   o.connect(lp); lp.connect(g); g.connect(panned(dest, rnd(-.4, .4))); o.start(t); o.stop(t + 1.5);
 }
 function bell(t, m, v, dest){
+  if (real()) return smp('glock', t, m, .05*v, dest, rnd(-.6, .6));
   if (S.hq) return bellHQ(t, m, v, dest);
   const f = midi(m), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain();
   o.frequency.value = f; o2.frequency.value = f*2.001; g2.gain.value = .22; o2.connect(g2); g2.connect(g); o.connect(g); g.connect(panned(dest, rnd(-.6, .6)));
@@ -1691,6 +1731,7 @@ async function start(p){
   S.profile = p; save();
   await initAudio();
   const t = ctx.currentTime; fade.gain.setValueAtTime(0, t); fade.gain.linearRampToValueAtTime(1, t + 4);
+  if (S.real && smpState < 2) await Promise.race([loadSamples(), new Promise(r => setTimeout(r, 5000))]);
   running = true; startedAt = Date.now(); setTimer();
   startTrack(p, (Math.random()*2**32) >>> 0); setBinaural(S.binaural); applyParams(true); applyHQ(); startThemeSound();
   tickTimer = setInterval(tick, 150); tick(); uiTimer = setInterval(updateRemain, 500);
@@ -1866,9 +1907,10 @@ function showGuide(){
   if (T.mode === 'focus'){
     why.push('Modulación a ' + S.amRate + ' Hz al ' + Math.round(S.amDepth/.85*100) + ' %' + (Math.abs((S.fxBias || 1) - 1) > .05 ? ' (ajustada por ti con «Efecto»; Sosiego lo recuerda)' : p.intensity ? ' (intensidad ' + p.intensity + ')' : '') + '. 16 Hz es la velocidad que mejor resultó en el estudio; entra suave durante el primer minuto.');
     why.push('Tempo de ' + T.tempo + ' lpm.');
+    if (S.real) why.push(smpState === 2 ? 'Instrumentos grabados: piano, arpa, marimba, glockenspiel y cuerdas reales.' : 'Instrumentos grabados: cargando; mientras tanto suena la síntesis.');
     if (T.deep) why.push('Enfoque profundo: un colchón sostenido de fondo, sin melodía, y el ruido también pasa por la modulación, para que el efecto sea continuo.');
     why.push(T.arp ? 'Pulso ' + (T.arp === 1 ? 'denso' : T.arp === 2 ? 'constante' : 'tranquilo') + ' a ' + T.tempo + ' lpm' + (({ disperso:', pensado para sujetar la atención', ansioso:', más lento para no activarte de más', cansado:', algo más rápido y brillante para activarte',
-      perezoso:', rápido y con latido para darte arranque', aburrido:', con algo más de melodía para que no se haga plano', abrumado:', lento y con muy pocas notas para dejar espacio', triste:', en tonalidad luminosa y timbre cálido' })[p.feeling] || '') + '.' : 'Sin arpegio: fondo estable para no competir con la lectura.');
+      perezoso:', rápido y con latido para darte arranque', aburrido:', con algo más de melodía para que no se haga plano', abrumado:', lento y con muy pocas notas para dejar espacio', triste:', en tonalidad luminosa y timbre cálido' })[p.feeling] || '') + '.' : (p.activity === 'leer' ? 'Sin arpegio: fondo estable para no competir con la lectura.' : 'Sin arpegio: el paisaje natural hace de fondo estable.'));
     if (T.melProb < .1) why.push('Poca melodía, para que no te «enganche» la música.');
   } else why.push(T.breath === 'box' ? 'Respiración cuadrada 4–4–4–4: sigue el orbe.' : T.breath ? 'Respiración 4–6 (exhalar más largo calma): sigue el orbe.' : 'Sonido grave y casi inmóvil, sin modulación, que se apaga solo.');
   why.push(T.nature ? 'Paisaje de ' + T.nature + ' en lugar de ruido.' : 'Ruido ' + NOISE_NAME[T.noise] + ' de fondo' + (T.noise === 'pink' ? ' (el rosa y el blanco son los que tienen estudios en TDAH)' : T.noise === 'brown' ? ' (más suave y envolvente; del marrón no hay estudios)' : '') + '.');
@@ -1940,10 +1982,11 @@ function renderSetup(){
   seg($('#sFeel'), FEELS_UI.map(f => [f[0], f[1]]), draft.feeling, k => { draft.feeling = k; }, true);
   $('#sHint').textContent = mode === 'sleep' ? 'Sonido grave y casi inmóvil, que se apaga solo.' : mode === 'calm' ? (draft.feeling === 'ansioso' ? 'Respiración guiada 4–6 y sonidos suaves.' : draft.activity === 'meditar' ? 'Respiración cuadrada guiada.' : 'Acordes lentos y respiración guiada.') : FEELS_UI.find(f => f[0] === draft.feeling)[2];
   seg($('#sPal'), PALS_UI, draft.palette, k => { draft.palette = k; });
-  $('#sDeepRow').hidden = mode !== 'focus'; $('#sDeep').checked = draft.deep;
+  $('#sDeepRow').hidden = mode !== 'focus'; $('#sDeep').checked = draft.deep; $('#sReal').checked = S.real;
   $('#sGoTxt').textContent = running || paused ? 'Aplicar' : 'Empezar';
 }
 $('#sDeep').addEventListener('change', e => { draft.deep = e.target.checked; });
+$('#sReal').addEventListener('change', e => { S.real = e.target.checked; save(); if (S.real) loadSamples(); });
 $('#sGo').addEventListener('click', () => { const p = { activity: draft.activity, feeling: draft.feeling, palette: draft.palette }; if (isFocus(p.activity) && draft.deep) p.deep = true; closeM('#modal'); finish(p); });
 async function finish(p){ try { if (running || paused) await nextTrack(p); else await start(p); } catch(e){ console.error(e); setText('#orbSub', 'no se pudo iniciar el audio'); $('#trackMeta').textContent = 'No se pudo iniciar el audio. Prueba a tocar Empezar otra vez.'; } }
 $('#qClose').addEventListener('click', () => closeM('#modal'));
