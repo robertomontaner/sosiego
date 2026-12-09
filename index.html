@@ -321,6 +321,7 @@ body.idle .playbtn .pl{display:inline}
         <select id="noiseType"><option value="none">Ninguno</option><option value="brown">Marrón (grave)</option><option value="pink">Rosa</option><option value="white">Blanco</option></select><span></span></div>
       <div class="field"><label for="amDepth">Modulación: intensidad</label><input type="range" id="amDepth" min="0" max=".85" step=".01"><output id="amDepthO"></output></div>
       <div class="field"><label for="amRate">Modulación: velocidad</label><input type="range" id="amRate" min="4" max="24" step="1"><output id="amRateO"></output></div>
+      <label class="check"><input type="checkbox" id="autoNext"><span>En Enfoque, pasar suavemente a otra pista cada 20 minutos <span class="note">(mismo tipo de sonido; evita que una sesión larga se haga monótona)</span></span></label>
       <label class="check"><input type="checkbox" id="hq"><span><b>Sonido mejorado (beta)</b>: instrumentos más ricos, mezcla más cálida, reverberación más natural y ambientes con más detalle. <span class="note">La modulación no cambia. Desactívalo para volver al sonido de siempre.</span></span></label>
       <label class="check"><input type="checkbox" id="spatial"><span>Movimiento espacial: el sonido gira despacio a tu alrededor <span class="note">(mejor con auriculares)</span></span></label>
       <label class="check"><input type="checkbox" id="binaural"><span>Añadir tono binaural <span class="note">(solo con auriculares; la evidencia es mixta)</span></span></label>
@@ -1252,8 +1253,8 @@ const MODE_LABEL = { focus:'Enfoque', calm:'Calma', sleep:'Dormir' };
 const PALETTES = ['calido','cristal','naturaleza','electronico'];
 
 /* ---------- Estado ---------- */
-const PERSIST = ['fxBias','hq','volume','minutes','binaural','timeAdapt','hrManual','profile','likes','spatial','task','recent','theme','themeSound','themeVol','realistic'];
-const S = { fxBias:1, hq:false, realistic:true, theme:'planetario', themeSound:true, themeVol:.5, recent:[], spatial:true, task:'', volume:.7, minutes:45, binaural:false, timeAdapt:true, hrManual:null, hrLive:null, profile:null,
+const PERSIST = ['autoNext','fxBias','hq','volume','minutes','binaural','timeAdapt','hrManual','profile','likes','spatial','task','recent','theme','themeSound','themeVol','realistic'];
+const S = { autoNext:true, fxBias:1, hq:false, realistic:true, theme:'planetario', themeSound:true, themeVol:.5, recent:[], spatial:true, task:'', volume:.7, minutes:45, binaural:false, timeAdapt:true, hrManual:null, hrLive:null, profile:null,
             likes:{ calido:0, cristal:0, naturaleza:0, electronico:0 },
             amRate:16, amDepth:.5, noise:'brown', noiseVol:.2, music:.85, natureVol:.8, cutoff:1800 };
 try { const sv = JSON.parse(localStorage.getItem('sosiego2') || '{}'); PERSIST.forEach(k => { if (k in sv) S[k] = sv[k]; }); } catch(e){}
@@ -1270,7 +1271,7 @@ function weightedPalette(r){
   let x = r() * tot; for (let i = 0; i < w.length; i++){ x -= w[i]; if (x <= 0) return PALETTES[i]; } return PALETTES[0];
 }
 // Variedad entre sesiones: recuerda las últimas pistas y evita repetir una parecida
-const sig = T => [T.root % 12, SCALE_KEY(T.scale), T.prog.join(''), T.padTimbre, T.arpPat, T.melVoice, T.nature || '-'];
+const sig = T => [T.root % 12, SCALE_KEY(T.scale), T.prog.join(''), T.padTimbre, T.arpPat, T.melVoice, T.nature || '-', T.bed ? T.bed.ivs.join('') + T.bed.wave : '-'];
 const SCALE_KEY = sc => Object.keys(SCALES).find(k => SCALES[k] === sc);
 function freshTrack(p){
   let best = null, bestScore = 99;
@@ -1341,6 +1342,7 @@ function makeTrack(p, seed){
   }
   // Enfoque profundo (beta): más material continuo para que la modulación tenga dónde agarrar, sin melodía, y el ruido también modulado
   T.deep = !!p.deep && mode === 'focus';
+  if (T.deep) T.bed = { ivs: pick([[0,7,12],[0,7,12,19],[0,5,12],[0,7,14],[0,12,19],[-12,0,7]]), wave: pick(['sawtooth','sawtooth','triangle','mix']), cut: Math.round(620 + r()*520), id: Math.floor(r()*1e6) };
   if (T.deep){ T.melProb = 0; if (T.arp) T.arp = Math.min(T.arp, 2); if (!T.bass || T.bass > 4) T.bass = 4; T.amDepth = Math.min(.85, T.amDepth * 1.2); }
   return T;
 }
@@ -1594,19 +1596,20 @@ function newSection(first){
   }
   clock.nextSection = ctx.currentTime + (T.mode === 'focus' ? rnd(180, 300) : rnd(150, 300));
 }
-function startTrack(p, seed){
+function startTrack(p, seed, xf = 4){
   const t = ctx.currentTime;
-  if (cur){ const old = cur; [old.music, old.nat].forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 4); });
-    setTimeout(() => { old.nodes.forEach(n => { try { n.stop(); } catch(e){} }); try { old.music.disconnect(); old.nat.disconnect(); } catch(e){} }, 5000); }
+  if (cur){ const old = cur; [old.music, old.nat].forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + xf); });
+    setTimeout(() => { old.nodes.forEach(n => { try { n.stop(); } catch(e){} }); try { old.music.disconnect(); old.nat.disconnect(); } catch(e){} }, xf * 1000 + 1000); }
   T = freshTrack(p); sec = null; clock = {}; trackStart = Date.now();
   const music = ctx.createGain(), nat = ctx.createGain(); music.connect(musicIn); nat.connect(natureOut);
-  music.gain.setValueAtTime(0, t); music.gain.linearRampToValueAtTime(1, t + 4); nat.gain.setValueAtTime(0, t); nat.gain.linearRampToValueAtTime(1, t + 5);
+  music.gain.setValueAtTime(0, t); music.gain.linearRampToValueAtTime(1, t + xf); nat.gain.setValueAtTime(0, t); nat.gain.linearRampToValueAtTime(1, t + xf + 1);
   cur = { music, nat, nodes: T.nature ? startNature(T.nature, nat) : [] };
   for (const n in noises){ try { noises[n].g.disconnect(); } catch(e){} noises[n].g.connect(T.deep ? amGain : master); }   // en profundo el ruido pasa por la modulación
   if (T.deep){ // colchón sostenido (tónica, quinta y octava) que da a la modulación un sonido continuo
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = .4; lp.connect(music);
-    [[0, .011, -6], [7, .008, 5], [12, .007, -3], [12, .006, 8]].forEach(([iv, g0, det]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = midi(T.root + iv); o.detune.value = det;
-      g.gain.value = g0; o.connect(g); g.connect(lp); o.start(t); cur.nodes.push(o); });
+    const B = T.bed, lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = B.cut; lp.Q.value = .4; lp.connect(music);
+    B.ivs.concat(B.ivs[B.ivs.length - 1]).forEach((iv, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), tri = B.wave === 'triangle' || (B.wave === 'mix' && i % 2);
+      o.type = tri ? 'triangle' : 'sawtooth'; o.frequency.value = midi(T.root + iv); o.detune.value = [-6, 5, -3, 8, -8][i % 5];
+      g.gain.value = [.011, .008, .007, .006, .005][i] * (tri ? 2.2 : 1); o.connect(g); g.connect(lp); o.start(t); cur.nodes.push(o); });
   }
   ['amRate','amDepth','noise','noiseVol','music','cutoff'].forEach(k => S[k] = T[k]);
   if (T.mode === 'focus') S.amDepth = clamp(T.amDepth * (S.fxBias || 1), 0, .85);
@@ -1674,6 +1677,7 @@ function tick(){
     clock.nextDrift = now + rnd(8, 16);
   }
   if (pomo && Date.now() >= pomo.until) pomoSwitch();
+  else if (S.autoNext && !pomo && T.mode === 'focus' && Date.now() - trackStart > 20*60000 && (!endAt || endAt - Date.now() > 4*60000)) startTrack(S.profile, 0, 12);   // relevo suave: otra pista del mismo tipo
   themeTick(ahead);
   if (endAt){
     const left = endAt - Date.now();
@@ -1877,7 +1881,7 @@ function syncSliders(){
   $('#vol').value = S.volume; $('#music').value = S.music; $('#noiseVol').value = S.noiseVol; $('#natureVol').value = S.natureVol;
   $('#noiseType').value = S.noise; $('#amDepth').value = S.amDepth; $('#fx').value = S.amDepth;
   $('#fxO').textContent = S.amDepth ? Math.round(S.amDepth/.85*100) + '%' : 'apagado'; $('#amRate').value = S.amRate;
-  $('#binaural').checked = S.binaural; $('#timeAdapt').checked = S.timeAdapt; $('#spatial').checked = S.spatial; $('#hq').checked = S.hq; $('#taskIn').value = S.task || '';
+  $('#binaural').checked = S.binaural; $('#timeAdapt').checked = S.timeAdapt; $('#spatial').checked = S.spatial; $('#hq').checked = S.hq; $('#autoNext').checked = S.autoNext; $('#taskIn').value = S.task || '';
   const pc = v => Math.round(v*100) + '%', band = r => r < 8 ? 'theta' : r < 13 ? 'alfa' : 'beta';
   $('#volO').textContent = pc(S.volume); $('#musicO').textContent = pc(S.music); $('#noiseVolO').textContent = pc(S.noiseVol/.6); $('#natureVolO').textContent = pc(S.natureVol);
   $('#amDepthO').textContent = S.amDepth ? pc(S.amDepth/.85) : 'apagada'; $('#amRateO').textContent = S.amRate + ' Hz · ' + band(S.amRate);
@@ -1980,6 +1984,7 @@ function markDur(){ $$('#dur button').forEach(b => b.setAttribute('aria-pressed'
     if (key === 'amDepth' && T && T.mode === 'focus' && T.amDepth > 0){ S.fxBias = clamp(S.amDepth / T.amDepth, .4, 1.6); save(); showGuide(); }
     syncSliders(); applyParams(); if (key === 'volume') save(); }));
 $('#noiseType').addEventListener('change', e => { S.noise = e.target.value; if (S.noise !== 'none' && S.noiseVol < .05){ S.noiseVol = .15; syncSliders(); } applyParams(); });
+$('#autoNext').addEventListener('change', e => { S.autoNext = e.target.checked; save(); });
 $('#hq').addEventListener('change', e => { S.hq = e.target.checked; save(); applyHQ(); if (running) startThemeSound(); });
 $('#spatial').addEventListener('change', e => { S.spatial = e.target.checked; save(); applyParams(); });
 $('#taskIn').addEventListener('input', e => { S.task = e.target.value.trim(); save(); if (T) showTrack(); });

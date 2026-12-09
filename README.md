@@ -13,7 +13,8 @@ Al pulsar **Empezar** se abre un único panel, con lo último que usaste ya marc
 - **Para qué**: Enfoque (trabajar, crear o leer), Calma (relajarte o respirar) o Dormir. Decide el tipo de sonido.
 - **Tu energía ahora**: acelerado, disperso, apagado o bien. Regula cuánto estimula el sonido (más lento y con menos notas si te sobra energía; más rápido y brillante si te falta).
 - **Sonido**: cálido, cristal, naturaleza, electrónico o «Sorpréndeme». Es cuestión de gusto.
-- **Enfoque profundo (beta)**: añade un colchón sostenido, quita la melodía y hace pasar también el ruido de fondo por la modulación. Medido en la salida, la modulación total a 16 Hz pasa de un índice de ≈0,21 a ≈0,42 con el mismo volumen.
+- **Enfoque profundo (beta)**: añade un colchón sostenido, quita la melodía y hace pasar también el ruido de fondo por la modulación. Medido en la salida, la modulación total a 16 Hz pasa de un índice de ≈0,21 a ≈0,42 con el mismo volumen. El colchón cambia de una pista a otra (intervalos, timbre y brillo) y es fijo dentro de cada pista.
+- **Relevo cada 20 minutos**: en Enfoque, Sosiego pasa con un fundido lento a otra pista del mismo tipo (se puede desactivar en Ajustes).
 
 La intensidad de la modulación se ajusta con el deslizador «Efecto», que se recuerda.
 

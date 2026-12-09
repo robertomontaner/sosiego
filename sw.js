@@ -1,5 +1,5 @@
 // Service worker: primero la red (siempre la última versión) y, si no hay conexión, la copia guardada.
-const CACHE = 'sosiego-v10';
+const CACHE = 'sosiego-v11';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './assets/earth.jpg', './assets/earth_maps.jpg', './assets/moon.jpg'];
 
 self.addEventListener('install', e => {
